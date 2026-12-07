@@ -30,8 +30,3 @@ Before modeling, the raw dataset required several critical cleaning steps in Pow
   * Revenue exhibits strong Q4 seasonality, peaking in November driven by wholesale holiday restocking.
   * While the UK dominates overall volume, **Netherlands, EIRE, Germany, and France** represent the strongest international growth markets.
   * Return losses are heavily concentrated in a few bulk-ordered items, highlighting clear targets for return-reduction initiatives.
-
-## How to Use
-1. Download the `.pbix` file from this repository.
-2. Open it in **Power BI Desktop**.
-3. Use the **Country** and **Year-Month** dropdown slicers—or click any bar/segment directly—to cross-filter all KPIs and visuals dynamically.
