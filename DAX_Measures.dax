@@ -1,1 +1,75 @@
 
+-- 1. CORE SALES & RETURN MEASURES
+
+
+Gross Revenue = 
+CALCULATE(
+    SUM('Clean Data - HALLO'[LineTotal]),
+    'Clean Data - HALLO'[TransactionType] = "Sale"
+)
+
+Total Returns = 
+ABS(
+    CALCULATE(
+        SUM('Clean Data - HALLO'[LineTotal]),
+        'Clean Data - HALLO'[TransactionType] = "Return"
+    )
+)
+
+Net Revenue = [Gross Revenue] - [Total Returns]
+
+Total Orders = 
+CALCULATE(
+    DISTINCTCOUNT('Clean Data - HALLO'[InvoiceNo]),
+    'Clean Data - HALLO'[TransactionType] = "Sale"
+)
+
+Return Rate % = DIVIDE([Total Returns], [Gross Revenue], 0)
+
+-- 2. DATE DIMENSION TABLE
+
+
+Calendar = 
+ADDCOLUMNS(
+    CALENDAR(MIN('Clean Data - HALLO'[OrderDate]), MAX('Clean Data - HALLO'[OrderDate])),
+    "Year", YEAR([Date]),
+    "Month", FORMAT([Date], "MMM"),
+    "MonthNum", MONTH([Date]),
+    "Year-Month", FORMAT([Date], "YYYY-MM")
+)
+
+
+-- 3. RFM CUSTOMER SEGMENTATION TABLE
+
+
+RFM_Summary = 
+VAR MaxDate = CALCULATE(MAX('Clean Data - HALLO'[OrderDate]), ALL('Clean Data - HALLO'))
+VAR BaseTable = 
+    FILTER(
+        SUMMARIZE(
+            'Clean Data - HALLO',
+            'Clean Data - HALLO'[CustomerID],
+            "Recency", DATEDIFF(CALCULATE(MAX('Clean Data - HALLO'[OrderDate]), 'Clean Data - HALLO'[TransactionType] = "Sale"), MaxDate, DAY),
+            "Frequency", CALCULATE(DISTINCTCOUNT('Clean Data - HALLO'[InvoiceNo]), 'Clean Data - HALLO'[TransactionType] = "Sale"),
+            "Monetary", [Net Revenue]
+        ),
+        NOT ISBLANK('Clean Data - HALLO'[CustomerID]) && [Frequency] > 0 && [Monetary] > 0
+    )
+RETURN
+ADDCOLUMNS(
+    BaseTable,
+    "Segment",
+    VAR R = IF([Recency] <= 32, 4, IF([Recency] <= 71, 3, IF([Recency] <= 162, 2, 1)))
+    VAR F = IF([Frequency] >= 5, 4, IF([Frequency] >= 3, 3, IF([Frequency] >= 2, 2, 1)))
+    VAR M = IF([Monetary] >= 1660, 4, IF([Monetary] >= 670, 3, IF([Monetary] >= 305, 2, 1)))
+    RETURN
+    SWITCH(
+        TRUE(),
+        R >= 3 && F >= 3 && M >= 3, "VIP / Champions",
+        F >= 3 && M >= 2, "Loyal Customers",
+        R >= 3 && F <= 2, "New / Promising",
+        R <= 2 && F >= 3, "At Risk (High Value)",
+        "Hibernating / Lost"
+    )
+)
+
